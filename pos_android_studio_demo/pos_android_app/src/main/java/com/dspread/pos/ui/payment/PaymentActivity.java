@@ -31,6 +31,7 @@ import com.dspread.pos.utils.DeviceModelUtils;
 import com.dspread.pos.utils.DeviceUtils;
 import com.dspread.pos.utils.HandleTxnsResultUtils;
 import com.dspread.pos.utils.LogFileConfig;
+import com.dspread.pos.utils.PaymentFlowState;
 import com.dspread.pos.utils.QPOSUtil;
 import com.dspread.pos.utils.TLV;
 import com.dspread.pos.utils.TLVParser;
@@ -75,6 +76,13 @@ public class PaymentActivity extends BaseActivity<ActivityPaymentDefaultBinding,
     private ActivityPaymentSmallScreenBinding smallScreenBinding;
     private ActivityPaymentFrontNfcBinding frontNfcBinding;
     private ViceScreenManager vsManager;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // External USB amounts must not interrupt the in-progress payment flow.
+        PaymentFlowState.onScreenStarted();
+    }
 
     @Override
     public int initContentView(Bundle savedInstanceState) {
@@ -579,6 +587,7 @@ public class PaymentActivity extends BaseActivity<ActivityPaymentDefaultBinding,
 
     @Override
     protected void onDestroy() {
+        PaymentFlowState.onScreenStopped();
         super.onDestroy();
         LogFileConfig.getInstance(this).readLog();
         POSManager.getInstance().unregisterCallbacks();

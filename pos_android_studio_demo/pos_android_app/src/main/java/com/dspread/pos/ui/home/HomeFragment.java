@@ -64,17 +64,20 @@ public class HomeFragment extends BaseFragmentWithViewCache<FragmentHomeBinding,
         };
     }
 
-    private void navigateToPaymentMethod(long inputMoney) {
+    private void navigateToPaymentMethod(long inputMoney, boolean autoCard) {
         String deviceAddress = SPUtils.getInstance().getString("deviceAddress", "");
         Intent intent = new Intent(getActivity(), PaymentMethodActivity.class);
         intent.putExtra("amount", String.valueOf(inputMoney));
         intent.putExtra("deviceAddress", deviceAddress);
+        intent.putExtra(PaymentMethodActivity.EXTRA_AUTO_CARD, autoCard);
         startActivity(intent);
     }
 
     @Override
     public void initViewObservable() {
         viewModel.paymentStartEvent.observe(this, inputMoney -> {
+            boolean autoCard = viewModel.autoCardPayment;
+            viewModel.autoCardPayment = false;
             if (!canshow) return;
             canshow = false;
             showTimer.start();
@@ -87,13 +90,26 @@ public class HomeFragment extends BaseFragmentWithViewCache<FragmentHomeBinding,
                 }
             }
 
-            navigateToPaymentMethod(inputMoney);
+            navigateToPaymentMethod(inputMoney, autoCard);
             // Obtain the system standard jump animation time
             int animTime = getResources().getInteger(android.R.integer.config_shortAnimTime);
             getView().postOnAnimationDelayed(() -> {
                 viewModel.clearAmount();
             }, animTime + 500);
         });
+    }
+
+
+    /**
+     * Applies an amount received from an external device (USB CDC serial) and
+     * automatically triggers the next button to start the payment flow.
+     *
+     * @param amountCents amount in cents
+     */
+    public void applyExternalAmount(long amountCents) {
+        if (viewModel != null) {
+            viewModel.applyExternalAmount(amountCents);
+        }
     }
 
 

@@ -8,6 +8,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.widget.ImageView;
 
+import com.dspread.pos.cdcserial.CDCSerialManager;
 import com.dspread.pos.common.manager.FragmentCacheManager;
 import com.dspread.pos.dualScreen.manager.ViceScreenManager;
 import com.dspread.pos.posAPI.POSManager;
@@ -16,6 +17,7 @@ import com.dspread.pos.ui.transaction.SerachKeyboardUtils;
 import com.dspread.pos.upgrade.CustomUpgradeCallback;
 import com.dspread.pos.utils.DeviceModelUtils;
 import com.dspread.pos.utils.Mydialog;
+import com.dspread.pos.utils.PaymentFlowState;
 import com.dspread.pos.utils.TRACE;
 import com.dspread.pos_android_app.BR;
 import com.dspread.pos_android_app.R;
@@ -41,6 +43,7 @@ import me.goldze.mvvmhabit.base.BaseActivity;
 import me.goldze.mvvmhabit.utils.SPUtils;
 
 public class MainActivity extends BaseActivity<ActivityMainBinding, MainViewModel> {
+
     private final ExecutorService backgroundExecutor = Executors.newSingleThreadExecutor();
 
     public void setToolbarTitle(String title) {
@@ -79,6 +82,16 @@ public class MainActivity extends BaseActivity<ActivityMainBinding, MainViewMode
     @Override
     protected void onResume() {
         super.onResume();
+        // MainActivity is visible again: external CDC amounts are allowed.
+        PaymentFlowState.onScreenStopped();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Another screen (payment, detail, etc.) is on top: keep external USB
+        // amounts from interrupting the in-progress business flow.
+        PaymentFlowState.onScreenStarted();
     }
 
     @Override
@@ -178,6 +191,35 @@ public class MainActivity extends BaseActivity<ActivityMainBinding, MainViewMode
             //shiply update app
             UpgradeManager.getInstance().checkUpgrade(false, null, new CustomUpgradeCallback(this));
         });
+
+        // Register the CDC serial amount callback: amounts sent by an external
+        // peripheral are applied to the Sale screen, which auto-triggers next.
+        CDCSerialManager.getInstance().setListener(this::onExternalAmount);
+    }
+
+    /**
+     * Main-thread callback from the CDC serial manager. Switches back to the
+     * Sale (Home) page and applies the external amount. Ignored while another
+     * screen (payment flow, etc.) is active.
+     */
+    private void onExternalAmount(long amountCents) {
+        if (PaymentFlowState.isActive()) {
+            TRACE.i("CDC amount ignored while payment flow is active: " + amountCents);
+            return;
+        }
+        viewModel.handleNavigationItemClick(R.id.nav_home);
+        HomeFragment homeFragment = findHomeFragment();
+        if (homeFragment != null) {
+            homeFragment.applyExternalAmount(amountCents);
+        } else {
+            TRACE.w("CDC amount dropped, Sale fragment not ready: " + amountCents);
+        }
+    }
+
+    private HomeFragment findHomeFragment() {
+        Fragment fragment = getSupportFragmentManager()
+                .findFragmentByTag("f" + MainFragmentAdapter.FRAGMENT_HOME);
+        return fragment instanceof HomeFragment ? (HomeFragment) fragment : null;
     }
 
     @Override
@@ -227,6 +269,10 @@ public class MainActivity extends BaseActivity<ActivityMainBinding, MainViewMode
     protected void onDestroy() {
         super.onDestroy();
         TRACE.i("main is onDestroy");
+        // Pair with onPause so a destroyed MainActivity never leaves a stale
+        // count behind (external CDC amounts keep working after app exit).
+        PaymentFlowState.onScreenStopped();
+        CDCSerialManager.getInstance().setListener(null);
         // Clear ViewModel resources to avoid memory leaks
         if (viewModel != null) {
             viewModel.clearResources();

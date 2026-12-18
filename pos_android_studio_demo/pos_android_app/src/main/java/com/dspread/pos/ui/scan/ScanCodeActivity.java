@@ -10,6 +10,7 @@ import android.util.Log;
 
 import com.dspread.pos.ui.payment.PaymentStatusActivity;
 import com.dspread.pos.utils.DeviceUtils;
+import com.dspread.pos.utils.PaymentFlowState;
 import com.dspread.pos_android_app.BR;
 import com.dspread.pos_android_app.R;
 import com.dspread.pos_android_app.databinding.ActivityScanBinding;
@@ -24,6 +25,19 @@ public class ScanCodeActivity extends BaseActivity<ActivityScanBinding, ScanView
     private String cls;
     private boolean canshow = true;
     private ActivityResultLauncher<Intent> scanLauncher;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // External USB amounts must not interrupt the in-progress payment flow.
+        PaymentFlowState.onScreenStarted();
+    }
+
+    @Override
+    protected void onDestroy() {
+        PaymentFlowState.onScreenStopped();
+        super.onDestroy();
+    }
 
     @Override
     public int initContentView(Bundle bundle) {

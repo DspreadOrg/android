@@ -10,6 +10,7 @@ import com.dspread.pos.dualScreen.manager.ViceScreenManager;
 import com.dspread.pos.dualScreen.view.PaymentResultView;
 import com.dspread.pos.utils.DeviceModelUtils;
 import com.dspread.pos.utils.DeviceUtils;
+import com.dspread.pos.utils.PaymentFlowState;
 import com.dspread.pos_android_app.BR;
 import com.dspread.pos_android_app.R;
 import com.dspread.pos_android_app.databinding.ActivityPaymentstatusBinding;
@@ -29,6 +30,19 @@ public class PaymentStatusActivity extends BaseActivity<ActivityPaymentstatusBin
     private static final String KEY_TERMINAL_TIME = "terminalTime";
     private static final String KEY_ERROR_MSG = "errorMsg";
     private static final String MODEL_D70 = "D70";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // External USB amounts must not interrupt the in-progress payment flow.
+        PaymentFlowState.onScreenStarted();
+    }
+
+    @Override
+    protected void onDestroy() {
+        PaymentFlowState.onScreenStopped();
+        super.onDestroy();
+    }
 
     @Override
     public int initContentView(Bundle bundle) {

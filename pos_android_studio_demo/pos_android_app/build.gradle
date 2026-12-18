@@ -135,4 +135,6 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.20")
     compileOnly files('libs/runtime/android_internal.jar')
     implementation 'com.posthog:posthog-android:3.32.+'
+    // USB CDC serial port (host side), used to read peripheral amounts
+    implementation 'com.licheedev:android-serialport:2.1.5'
 }
