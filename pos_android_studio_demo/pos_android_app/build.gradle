@@ -32,7 +32,7 @@ android {
         minSdk 24
         targetSdk 34
         versionCode 152
-        versionName "8.7.1-2612091805"
+        versionName "8.7.1-2612211402"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // Set up supported SO library architecture

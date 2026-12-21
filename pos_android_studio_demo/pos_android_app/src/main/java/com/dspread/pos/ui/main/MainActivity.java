@@ -1,5 +1,7 @@
 package com.dspread.pos.ui.main;
 
+import android.app.KeyguardManager;
+import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.Intent;
 import android.os.Build;
@@ -203,6 +205,7 @@ public class MainActivity extends BaseActivity<ActivityMainBinding, MainViewMode
      * screen (payment flow, etc.) is active.
      */
     private void onExternalAmount(long amountCents) {
+        dismissKeyguardIfLocked();
         if (PaymentFlowState.isActive()) {
             TRACE.i("CDC amount ignored while payment flow is active: " + amountCents);
             return;
@@ -213,6 +216,18 @@ public class MainActivity extends BaseActivity<ActivityMainBinding, MainViewMode
             homeFragment.applyExternalAmount(amountCents);
         } else {
             TRACE.w("CDC amount dropped, Sale fragment not ready: " + amountCents);
+        }
+    }
+
+    /**
+     * The CDC manager wakes the screen when data arrives while it is off; if
+     * the device shows a lock screen, dismiss it so the Sale screen is usable.
+     */
+    private void dismissKeyguardIfLocked() {
+        KeyguardManager keyguardManager = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (keyguardManager != null && keyguardManager.isKeyguardLocked()
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            keyguardManager.requestDismissKeyguard(this, null);
         }
     }
 

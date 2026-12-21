@@ -45,7 +45,7 @@ public class TerminalApplication extends BaseApplication {
         TRACE.setContext(this);
         // Auto-open the device CDC serial port so amounts sent by an external
         // peripheral are received as soon as the app starts.
-        CDCSerialManager.getInstance().start();
+        CDCSerialManager.getInstance().start(this);
         // Delay non-critical initializations to background
         backgroundExecutor.execute(() -> {
             initCrash();
