@@ -24,6 +24,7 @@ import com.dspread.pos.dualScreen.manager.ViceScreenManager;
 import com.dspread.pos.dualScreen.view.PaymentQRPromptView;
 import com.dspread.pos.utils.DeviceModelUtils;
 import com.dspread.pos.utils.DeviceUtils;
+import com.dspread.pos.utils.PaymentFlowState;
 import com.dspread.pos.utils.TRACE;
 import com.dspread.pos_android_app.BR;
 import com.dspread.pos_android_app.R;
@@ -35,6 +36,9 @@ import me.goldze.mvvmhabit.base.BaseActivity;
 import me.goldze.mvvmhabit.utils.ToastUtils;
 
 public class PaymentMethodActivity extends BaseActivity<ActivityPaymentMetholdBinding, PaymentMethodViewModel> {
+    /** Intent extra: true when the payment was started by an external serial amount. */
+    public static final String EXTRA_AUTO_CARD = "autoCard";
+
     private String amount;
     private String deviceAddress;
 
@@ -45,6 +49,19 @@ public class PaymentMethodActivity extends BaseActivity<ActivityPaymentMetholdBi
     private int currentMethodIndex = 0; //
     private com.dspread.pos.view.PaymentMethodsLayout paymentMethodsLayout;
     private boolean isProcessingPayment = false; // Prevent duplicate clicks flag
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // External USB amounts must not interrupt the in-progress payment flow.
+        PaymentFlowState.onScreenStarted();
+    }
+
+    @Override
+    protected void onDestroy() {
+        PaymentFlowState.onScreenStopped();
+        super.onDestroy();
+    }
 
     @Override
     public int initContentView(Bundle bundle) {
@@ -100,6 +117,12 @@ public class PaymentMethodActivity extends BaseActivity<ActivityPaymentMetholdBi
 
         showVicPaymentMothed();
 
+        // Payments started by an external serial amount auto-confirm the Card
+        // payment method and jump straight to the card payment screen.
+        if (getIntent().getBooleanExtra(EXTRA_AUTO_CARD, false)) {
+            TRACE.i("External amount: auto-triggering card payment");
+            handlePaymentMethodSelection(0);
+        }
 
     }
 

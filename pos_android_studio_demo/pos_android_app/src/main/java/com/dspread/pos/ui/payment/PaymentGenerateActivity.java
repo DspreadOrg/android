@@ -10,6 +10,7 @@ import androidx.lifecycle.Observer;
 
 import com.dspread.pos.ui.scan.ScanCodeActivity;
 import com.dspread.pos.utils.DeviceUtils;
+import com.dspread.pos.utils.PaymentFlowState;
 import com.dspread.pos_android_app.BR;
 import com.dspread.pos_android_app.R;
 import com.dspread.pos_android_app.databinding.ActivityPaymentGenerateBinding;
@@ -18,6 +19,19 @@ import me.goldze.mvvmhabit.base.BaseActivity;
 
 public class PaymentGenerateActivity extends BaseActivity<ActivityPaymentGenerateBinding, PaymentGenerateViewModel> {
     private String amount;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // External USB amounts must not interrupt the in-progress payment flow.
+        PaymentFlowState.onScreenStarted();
+    }
+
+    @Override
+    protected void onDestroy() {
+        PaymentFlowState.onScreenStopped();
+        super.onDestroy();
+    }
 
     @Override
     public int initContentView(Bundle bundle) {

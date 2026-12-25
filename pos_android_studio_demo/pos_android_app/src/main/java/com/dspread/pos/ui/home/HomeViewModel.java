@@ -124,4 +124,29 @@ public class HomeViewModel extends BaseAppViewModel {
             }
         }
     });
+
+    /**
+     * True while the pending payment was started by an external serial amount:
+     * the payment method page then auto-confirms the Card payment method.
+     * Consumed by HomeFragment right after the payment start event is delivered.
+     */
+    public boolean autoCardPayment = false;
+
+    /**
+     * Applies an amount received from an external device (CDC serial) and
+     * automatically triggers the next button to start the payment flow.
+     *
+     * @param amountCents amount in cents, must be greater than 0
+     */
+    public void applyExternalAmount(long amountCents) {
+        if (amountCents <= 0 || String.valueOf(amountCents).length() > MAX_DIGITS) {
+            TRACE.w("applyExternalAmount rejected: " + amountCents);
+            return;
+        }
+        amountBuilder.setLength(0);
+        amountBuilder.append(amountCents);
+        updateAmountDisplay();
+        autoCardPayment = true;
+        onConfirmClickCommand.execute();
+    }
 }

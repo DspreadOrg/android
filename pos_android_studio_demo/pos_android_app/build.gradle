@@ -19,20 +19,14 @@ android {
             keyPassword 'dspread'
             keyAlias 'gundam_wing'
         }
-//        config {
-//            keyAlias 'key0'
-//            keyPassword '123789'
-//            storeFile file('dspread.jks')
-//            storePassword '123789'
-//        }
     }
 
     defaultConfig {
         applicationId "com.dspread.pos_android_app"
         minSdk 24
         targetSdk 34
-        versionCode 152
-        versionName "8.7.1-2612091805"
+        versionCode 153
+        versionName "8.7.4-2612251602"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // Set up supported SO library architecture
@@ -135,4 +129,6 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.20")
     compileOnly files('libs/runtime/android_internal.jar')
     implementation 'com.posthog:posthog-android:3.32.+'
+    // USB CDC serial port (host side), used to read peripheral amounts
+    implementation 'com.licheedev:android-serialport:2.1.5'
 }

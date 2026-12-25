@@ -3,6 +3,7 @@ package com.dspread.pos;
 import android.content.Context;
 import android.os.Build;
 
+import com.dspread.pos.cdcserial.CDCSerialManager;
 import com.dspread.pos.common.manager.FragmentCacheManager;
 import com.dspread.pos.posAPI.POSManager;
 import com.dspread.pos.ui.main.MainActivity;
@@ -42,6 +43,9 @@ public class TerminalApplication extends BaseApplication {
         FragmentCacheManager.getInstance();
         POSManager.init(this);
         TRACE.setContext(this);
+        // Auto-open the device CDC serial port so amounts sent by an external
+        // peripheral are received as soon as the app starts.
+        CDCSerialManager.getInstance().start(this);
         // Delay non-critical initializations to background
         backgroundExecutor.execute(() -> {
             initCrash();
